@@ -1,10 +1,10 @@
-﻿# ZERO GRAVITY DEV 🚀
+# ZERO GRAVITY DEV 🚀
 
 > **"Leave the orbit of a junior developer."**
 
 ![Build Status](https://img.shields.io/badge/build-passing-brightgreen?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-3.0.0-purple?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-3.1.0-purple?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-6.0-orange?style=for-the-badge&logo=vite)
 
@@ -86,4 +86,4 @@
 ---
 
 **Status**: `ONLINE` 🟢
-**Version**: `3.0.0 (STELLAR)`
+**Version**: `3.1.0 (NEBULA)`
