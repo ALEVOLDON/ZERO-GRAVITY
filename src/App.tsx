@@ -56,6 +56,14 @@ export default function AntiGravityApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'roadmap'>('grid');
 
+  const categoryCounts = useMemo(() => {
+    const map: Record<string, number> = { All: resourcesDB.length };
+    resourcesDB.forEach(resource => {
+      map[resource.category] = (map[resource.category] || 0) + 1;
+    });
+    return map;
+  }, []);
+
   const filteredResources = useMemo(() => {
     const lowerQuery = searchQuery.toLowerCase();
     return resourcesDB.filter(resource => {
@@ -169,33 +177,39 @@ export default function AntiGravityApp() {
             ) : (
               <>
                 {/* --- CATEGORY NAVIGATION --- */}
-                <div className="mb-12 overflow-x-auto pb-4 custom-scrollbar p-1">
-                  <div className="flex flex-nowrap gap-3">
+                <div className="mb-8 p-2 bg-black/40 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl">
+                  <div className="flex flex-wrap gap-2 items-center">
                     {categories.map((cat) => {
                       const Icon = cat.icon;
                       const isActive = activeCategory === cat.id;
+                      const count = categoryCounts[cat.id] || 0;
                       return (
                         <button
                           key={cat.id}
                           onClick={() => setActiveCategory(cat.id)}
                           aria-pressed={isActive}
-                          className={`relative group px-5 py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase transition-all duration-300 whitespace-nowrap overflow-hidden flex-shrink-0
-                                ${isActive ? 'text-white' : 'text-slate-500 hover:text-slate-300'}
-                            `}
+                          className={`relative group px-3.5 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-300 flex items-center gap-2 overflow-hidden ${
+                            isActive
+                              ? 'bg-gradient-to-r from-purple-600/40 via-cyan-600/40 to-cyan-500/30 text-white border border-cyan-400/50 shadow-[0_0_16px_rgba(6,182,212,0.25)]'
+                              : 'bg-white/[0.03] text-slate-400 hover:text-white border border-white/5 hover:border-white/20 hover:bg-white/[0.07]'
+                          }`}
                         >
-                          {/* Active Background Glow */}
-                          {isActive && (
-                            <div className="absolute inset-0 bg-gradient-to-r from-purple-900/40 to-cyan-900/40 border border-purple-500/30 rounded-xl"></div>
-                          )}
-                          {/* Inactive Hover Effect */}
-                          {!isActive && (
-                            <div className="absolute inset-0 bg-white/0 border border-transparent hover:border-white/5 hover:bg-white/5 rounded-xl transition-all"></div>
-                          )}
-
-                          <div className="relative flex items-center gap-2.5">
-                            <Icon size={14} className={isActive ? 'text-cyan-400' : 'text-slate-600 group-hover:text-slate-400'} />
-                            <span>{cat.label}</span>
-                          </div>
+                          <Icon
+                            size={14}
+                            className={`transition-colors duration-300 ${
+                              isActive ? 'text-cyan-300' : 'text-slate-500 group-hover:text-slate-300'
+                            }`}
+                          />
+                          <span>{cat.label}</span>
+                          <span
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border transition-all ${
+                              isActive
+                                ? 'bg-cyan-400/20 text-cyan-200 border-cyan-400/40'
+                                : 'bg-black/40 text-slate-500 border-white/5 group-hover:text-slate-300 group-hover:border-white/10'
+                            }`}
+                          >
+                            {count}
+                          </span>
                         </button>
                       );
                     })}
@@ -266,12 +280,17 @@ export default function AntiGravityApp() {
                         {/* Tags */}
                         <div className="flex flex-wrap gap-2 mt-auto">
                           {resource.tags.map(tag => (
-                            <span
+                            <button
                               key={tag}
-                              className="px-2 py-1 text-[9px] uppercase tracking-widest font-semibold rounded bg-black/40 border border-white/5 text-slate-500 group-hover:border-purple-500/30 group-hover:text-purple-300 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchQuery(tag);
+                              }}
+                              className="px-2 py-1 text-[9px] uppercase tracking-widest font-semibold rounded bg-black/40 border border-white/5 text-slate-500 hover:border-cyan-400/40 hover:text-cyan-300 transition-colors"
+                              title={`Фильтр по тегу #${tag}`}
                             >
                               #{tag}
-                            </span>
+                            </button>
                           ))}
                         </div>
                       </div>

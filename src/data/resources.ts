@@ -158,15 +158,15 @@ export const resourcesDB = [
 ];
 
 export const categories = [
-    { id: 'All', label: 'ВСЕ_РЕСУРСЫ', icon: Box },
-    { id: 'Learning', label: 'ОБУЧЕНИЕ_MOD', icon: BookOpen },
-    { id: 'Design', label: 'ДИЗАЙН_CORE', icon: Palette },
-    { id: 'Frontend', label: 'ФРОНТЕНД_OPS', icon: Layout },
-    { id: 'Backend', label: 'БЭКЕНД_NODE', icon: Server },
-    { id: 'DevOps', label: 'DEVOPS_INFRA', icon: Cpu },
-    { id: 'Database', label: 'DATA_STORAGE', icon: Database },
-    { id: 'Security', label: 'SECURITY_SHIELD', icon: ShieldCheck },
-    { id: 'Tools', label: 'ИНСТРУМЕНТЫ', icon: Terminal },
-    { id: 'AI', label: 'AI_SYNTH', icon: Sparkles },
-    { id: 'Hosting', label: 'ХОСТИНГ_DEP', icon: Zap },
+    { id: 'All', label: 'Все ресурсы', icon: Box },
+    { id: 'Learning', label: 'Обучение', icon: BookOpen },
+    { id: 'Design', label: 'Дизайн', icon: Palette },
+    { id: 'Frontend', label: 'Фронтенд', icon: Layout },
+    { id: 'Backend', label: 'Бэкенд', icon: Server },
+    { id: 'DevOps', label: 'DevOps & Инфра', icon: Cpu },
+    { id: 'Database', label: 'Базы данных', icon: Database },
+    { id: 'Security', label: 'Безопасность', icon: ShieldCheck },
+    { id: 'Tools', label: 'Инструменты', icon: Terminal },
+    { id: 'AI', label: 'AI & ИИ', icon: Sparkles },
+    { id: 'Hosting', label: 'Хостинг', icon: Zap },
 ];
