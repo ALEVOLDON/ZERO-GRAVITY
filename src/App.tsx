@@ -21,7 +21,13 @@ const styles = `
     0%, 100% { opacity: 0.5; }
     50% { opacity: 1; }
   }
+  @keyframes eq-bounce {
+    0% { transform: scaleY(0.4); opacity: 0.6; }
+    50% { transform: scaleY(1.1); opacity: 1; }
+    100% { transform: scaleY(0.5); opacity: 0.7; }
+  }
   .animate-float { animation: float 6s ease-in-out infinite; }
+  .eq-bar-live { transform-origin: bottom; transition: transform 0.12s ease, opacity 0.12s ease; }
   
   /* Custom Scrollbar for the container */
   .custom-scrollbar::-webkit-scrollbar { height: 4px; }

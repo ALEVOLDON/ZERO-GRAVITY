@@ -3,11 +3,15 @@ import { Volume2, VolumeX } from 'lucide-react';
 
 export function AudioController() {
     const [muted, setMuted] = useState(true);
+    const [volume, setVolume] = useState(0.35);
     const audioContextRef = useRef<AudioContext | null>(null);
     const gainNodeRef = useRef<GainNode | null>(null);
+    const analyserRef = useRef<AnalyserNode | null>(null);
     const sourcesRef = useRef<AudioScheduledSourceNode[]>([]);
     const lfoRef = useRef<OscillatorNode | null>(null);
     const driftTimerRef = useRef<number | null>(null);
+    const rafRef = useRef<number | null>(null);
+    const eqBarRefs = useRef<HTMLSpanElement[]>([]);
 
     // Initialize Audio Engine
     useEffect(() => {
@@ -44,7 +48,12 @@ export function AudioController() {
         // Ambient mix bus
         const mixGain = ctx.createGain();
         mixGain.gain.value = 0.8;
-        mixGain.connect(masterGain);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.85;
+        analyserRef.current = analyser;
+        mixGain.connect(analyser);
+        analyser.connect(masterGain);
 
         // Soft pad layer
         const pad1 = ctx.createOscillator();
@@ -102,13 +111,46 @@ export function AudioController() {
         delaySend.connect(delay);
         delay.connect(feedback);
         feedback.connect(delay);
-        delay.connect(masterGain);
+        delay.connect(analyser);
 
         pad1.start();
         pad2.start();
         noiseSource.start();
 
         sourcesRef.current = [pad1, pad2, noiseSource];
+
+        const startEqLoop = () => {
+            if (!analyserRef.current) return;
+            const analyserNode = analyserRef.current;
+            const buffer = new Uint8Array(analyserNode.frequencyBinCount);
+
+            const tick = () => {
+                analyserNode.getByteFrequencyData(buffer);
+                const bands = 6;
+                const bandSize = Math.floor(buffer.length / bands);
+                for (let i = 0; i < bands; i += 1) {
+                    const start = i * bandSize;
+                    const end = start + bandSize;
+                    let sum = 0;
+                    for (let j = start; j < end; j += 1) {
+                        sum += buffer[j];
+                    }
+                    const levelRaw = (sum / bandSize) / 255;
+                    const level = Math.min(1, Math.pow(levelRaw, 0.6) * 2.2);
+                    const bar = eqBarRefs.current[i];
+                    if (bar) {
+                        const scale = 0.25 + level * 1.8;
+                        bar.style.transform = `scaleY(${scale.toFixed(2)})`;
+                        bar.style.opacity = `${(0.2 + level * 0.8).toFixed(2)}`;
+                    }
+                }
+                rafRef.current = requestAnimationFrame(tick);
+            };
+
+            if (rafRef.current === null) {
+                rafRef.current = requestAnimationFrame(tick);
+            }
+        };
 
         // Slow random drifts for evolving ambience
         const scheduleDrift = () => {
@@ -131,8 +173,10 @@ export function AudioController() {
             scheduleDrift();
         }, 9000 + Math.floor(Math.random() * 7000));
 
+        startEqLoop();
+
         // Fade In
-        masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 3);
+        masterGain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 3);
     };
 
     const stopAudio = () => {
@@ -161,6 +205,11 @@ export function AudioController() {
                     window.clearInterval(driftTimerRef.current);
                     driftTimerRef.current = null;
                 }
+                if (rafRef.current !== null) {
+                    cancelAnimationFrame(rafRef.current);
+                    rafRef.current = null;
+                }
+                analyserRef.current = null;
 
                 // Don't close context, just stop oscillators to allow restart
             }, 500);
@@ -180,28 +229,63 @@ export function AudioController() {
         }
     }, [muted]);
 
-    return (
-        <button
-            onClick={() => setMuted(!muted)}
-            className="fixed bottom-6 right-4 md:right-6 z-50 p-2 md:p-3 rounded-full bg-black/50 border border-white/10 text-slate-400 hover:text-white hover:border-white/30 backdrop-blur-md transition-all group scale-90 md:scale-100"
-            aria-label="Toggle Audio"
-        >
-            {muted ? (
-                <VolumeX size={20} />
-            ) : (
-                <div className="relative">
-                    <Volume2 size={20} />
-                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
-                    </span>
-                </div>
-            )}
+    useEffect(() => {
+        if (gainNodeRef.current && audioContextRef.current) {
+            const ctx = audioContextRef.current;
+            gainNodeRef.current.gain.cancelScheduledValues(ctx.currentTime);
+            gainNodeRef.current.gain.setTargetAtTime(volume, ctx.currentTime, 0.15);
+        }
+    }, [volume]);
 
-            {/* Tooltip */}
-            <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/80 text-[10px] uppercase rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                {muted ? 'Sound Systems Offline' : 'Atmosphere Active'}
-            </span>
-        </button>
+    return (
+        <div className="fixed bottom-6 right-4 md:right-6 z-50 flex items-center gap-3">
+            <div className="hidden sm:flex items-end gap-1 h-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                    <span
+                        key={i}
+                        ref={(el) => {
+                            if (el) eqBarRefs.current[i] = el;
+                        }}
+                        className={`w-1.5 rounded bg-cyan-400/80 ${muted ? 'opacity-20' : 'opacity-80'} eq-bar-live`}
+                        style={{ height: `${8 + i * 3}px` }}
+                    />
+                ))}
+            </div>
+
+            <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                className="w-24 accent-cyan-400"
+                aria-label="Volume"
+                disabled={muted}
+            />
+
+            <button
+                onClick={() => setMuted(!muted)}
+                className="p-2 md:p-3 rounded-full bg-black/50 border border-white/10 text-slate-400 hover:text-white hover:border-white/30 backdrop-blur-md transition-all group scale-90 md:scale-100"
+                aria-label="Toggle Audio"
+            >
+                {muted ? (
+                    <VolumeX size={20} />
+                ) : (
+                    <div className="relative">
+                        <Volume2 size={20} />
+                        <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+                        </span>
+                    </div>
+                )}
+
+                {/* Tooltip */}
+                <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/80 text-[10px] uppercase rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                    {muted ? 'Sound Systems Offline' : 'Atmosphere Active'}
+                </span>
+            </button>
+        </div>
     );
 }
